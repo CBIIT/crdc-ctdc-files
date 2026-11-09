@@ -1,7 +1,7 @@
 const { removeTrailingSlashes } = require('./utils');
 const fs = require('fs');
 const dotenv = require('dotenv')
-dotenv.config();
+dotenv.config({ path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env' });
 const DEFAULT_EXPIRATION_SECONDS = 60 * 60 * 24; // 24 hours
 
 const INDEXD = 'INDEXD';
@@ -16,10 +16,7 @@ const GMB = 'GMB';
 const C3DC = 'C3DC';
 const CTDC = 'CTDC';
 const CDS = 'CDS';
-<<<<<<< Updated upstream
-=======
 const DCF = 'DCF';
->>>>>>> Stashed changes
 
 const config = {
   projectNames: {
@@ -37,14 +34,9 @@ const config = {
     PUBLIC_S3,
     SIGNED_S3,
     DUMMY,
-<<<<<<< Updated upstream
-  },
-  source: (process.env.URL_SRC || DUMMY).toUpperCase(),
-=======
     DCF,
   },
-  source: 'DCF',
->>>>>>> Stashed changes
+  source: (process.env.URL_SRC || DUMMY).toUpperCase(),
   fake: process.env.FAKE ? (process.env.FAKE.toLowerCase() === 'true') : false, // This is used to fake CloudFront call locally
   backendUrl: removeTrailingSlashes(process.env.BACKEND_URL),
   authorizationEnabled: process.env.AUTHORIZATION_ENABLED ? process.env.AUTHORIZATION_ENABLED.toLowerCase() === 'true' : false,
@@ -66,11 +58,6 @@ const config = {
   neo4j_uri: process.env.NEO4J_URI,
   neo4j_user: process.env.NEO4J_USER,
   neo4j_password: process.env.NEO4J_PASSWORD,
-<<<<<<< Updated upstream
-=======
-
-
->>>>>>> Stashed changes
 };
 
 if (!config.version) {
@@ -91,15 +78,12 @@ function readPrivateKey(keyPath) {
 }
 
 switch (config.source) {
-<<<<<<< Updated upstream
-=======
   case DCF:
     config.DCF_File_URL = removeTrailingSlashes(process.env.DCF_FILE_URL);
     if (!config.DCF_File_URL) {
       throw "DCF_File_URL is not set!";
     }
     break;
->>>>>>> Stashed changes
   case INDEXD:
     config.indexDUrl = removeTrailingSlashes(process.env.INDEXD_URL);
     if (!config.indexDUrl) {

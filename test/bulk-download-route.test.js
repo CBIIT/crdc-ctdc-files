@@ -3,11 +3,6 @@ jest.mock('../connectors', () => {
     connector.downloadMultipleFiles = jest.fn();
     return connector;
 });
-jest.mock('../connectors/connectorsFromSource', () => jest.fn());
-jest.mock('../utils/session-user-info', () => ({
-    getSessionIdFromCookie: jest.fn(),
-    getUserInfoFromDatabase: jest.fn(),
-}));
 jest.mock('../logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
@@ -15,6 +10,7 @@ jest.mock('../logger', () => ({
 }));
 
 const getURL = require('../connectors');
+const config = require('../config');
 const router = require('../routes/files');
 const handler = router.stack.find(layer => layer.route?.path === '/download-all')
     .route.stack[0].handle;
@@ -104,5 +100,28 @@ test.each([false, true])('handles errors with headersSent=%s', async headersSent
     } else {
         expect(next).toHaveBeenCalledWith(error);
         expect(res.destroy).not.toHaveBeenCalled();
+    }
+});
+
+test.each(['DCF', 'DUMMY'])('preserves the single-file response contract for %s', async source => {
+    const originalSource = config.source;
+    config.source = source;
+    const singleHandler = router.stack.find(layer => layer.route?.path === '/:fileId')
+        .route.stack[0].handle;
+    const req = { params: { fileId: 'one' }, headers: { cookie: 'session-cookie' } };
+    res.send = jest.fn();
+    getURL.mockResolvedValue(source === 'DCF'
+        ? { status: 200, message: 'https://content.example/one' }
+        : 'https://content.example/one');
+    try {
+        await singleHandler(req, res, next);
+        expect(getURL).toHaveBeenCalledWith(
+            'one',
+            ...(source === 'DCF' ? [req, res] : ['session-cookie']),
+        );
+        expect(res.send).toHaveBeenCalledWith('https://content.example/one');
+        if (source === 'DCF') expect(res.status).toHaveBeenCalledWith(200);
+    } finally {
+        config.source = originalSource;
     }
 });

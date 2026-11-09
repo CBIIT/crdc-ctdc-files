@@ -30,18 +30,29 @@ paths and processing up to five files concurrently. Existing single-file routes
 are unchanged. Other connectors return HTTP 501 for bulk requests.
 
 The endpoint requires a valid DCF token in the session database and
-`DCF_FILE_URL` configuration. DCF authorizes each requested file. Files whose
+`URL_SRC=DCF` and `DCF_FILE_URL` configuration. Without `URL_SRC`, the service
+uses the existing DUMMY connector, which does not support bulk downloads.
+The DCF connector currently queries `ctdc.sessions`; the configured MySQL user
+must have access to that schema. DCF authorizes each requested file. Files whose
 lookup or content request fails before ZIP insertion are omitted and logged;
 failures during an entry's stream terminate the download rather than returning
 a misleading complete archive. A manifest and skipped-file report are not yet
 implemented.
+
+Run `npm test -- --runInBand` for the regression suite. Bulk-download tests mock
+DCF and MySQL and inspect actual ZIP bytes; they do not prove live DCF access.
+Start the service with `npm start` and check `GET /api/files/ping` on port 4000
+(or the configured `PORT`). A live download also requires a matching session
+cookie and DCF token. The existing application ACL middleware is single-file
+oriented and still requires bulk-aware integration before enabling application
+ACL authorization for this route.
 
 ## Environmental Variables
 Following environmental variables are needed
 
 - VERSION : version number
 - DATE : build date
-- URL_SRC : source for signed URL, can be one of INDEXD, CLOUD_FRONT, SIGNED_S3 or DUMMY (default)
+- URL_SRC : source for signed URL, can be one of DCF, INDEXD, CLOUD_FRONT, SIGNED_S3 or DUMMY (default)
 - BACKEND_URL : URL of bento GraphQL backend
 - AUTH_ENABLED: set to "true" to enable authentication
 - AUTHORIZATION_ENABLED: set to "true" to enable file acl authentication

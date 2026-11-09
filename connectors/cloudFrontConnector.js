@@ -1,11 +1,5 @@
-<<<<<<< Updated upstream
 const config = require('../config');
 const AWS = require('aws-sdk');
-
-=======
-const config = require("../config");
-const { getSignedUrl } = require("@aws-sdk/cloudfront-signer");
->>>>>>> Stashed changes
 
 const DEFAULT_EXPIRATION_SECONDS = 60 * 60 * 24; // 24 hours
 
@@ -43,4 +37,3 @@ module.exports = async function (file_id, cookie) {
   const location = await getFileLocation(file_id, cookie);
   return await getSignedURL(location);
 }
-

@@ -28,10 +28,6 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
 app.use(auth(["/api/files/ping", "/api/files/version"]));
-<<<<<<< Updated upstream
-=======
-
->>>>>>> Stashed changes
 app.use('/api/files', filesRouter);
 
 // catch 404 and forward to error handler

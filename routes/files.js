@@ -2,14 +2,10 @@ const express = require('express');
 const router = express.Router();
 const config = require('../config');
 const getURL = require('../connectors');
-<<<<<<< Updated upstream
-const {storeDownloadEvent} = require("../neo4j/neo4j-operations");
-console.log(config);
-=======
+const logger = require('../logger');
 
 
 //const {storeDownloadEvent} = require("../neo4j/neo4j-operations");
->>>>>>> Stashed changes
 
 /* GET ping-ping for health checking. */
 router.get('/ping', function(req, res, next) {
@@ -25,17 +21,6 @@ router.get('/version', function(req, res, next) {
   });
 });
 
-<<<<<<< Updated upstream
-
-/* GET file's location based on fileId. */
-router.get('/:fileId', async function(req, res, next) {
-  const fileId = req.params.fileId;
-  try {
-    const cookie = req.headers.cookie;
-    let response = await getURL(fileId, cookie);
-    await storeDownloadEvent(req.session?.userInfo, fileId);
-    res.send(response);
-=======
 router.get('/config', function(req, res, next) {
   console.log(config);
   res.send(`done`);
@@ -101,12 +86,14 @@ router.get('/:fileId', async function(req, res, next) {
 async function getFile(fileId, req, res, next) {
   console.log(fileId)
   try {
-    const cookie = req.headers.cookie;
-    console.log("Get Cookie ");
-    let response = await getURL(fileId, req, res);
-    //await storeDownloadEvent(req.session?.userInfo, fileId);
-     res.status(response.status).send(response.message);
->>>>>>> Stashed changes
+    const response = config.source === config.sourceNames.DCF
+      ? await getURL(fileId, req, res)
+      : await getURL(fileId, req.headers.cookie);
+    if (config.source === config.sourceNames.DCF) {
+      res.status(response.status).send(response.message);
+    } else {
+      res.send(response);
+    }
   } catch (e) {
     console.error(e);
     let status = 400;
@@ -119,14 +106,10 @@ async function getFile(fileId, req, res, next) {
     }
     res.status(status).send(message);
   }
-<<<<<<< Updated upstream
-});
-=======
 };
 
 
 
 
->>>>>>> Stashed changes
 
 module.exports = router;

@@ -2,6 +2,9 @@ const config = require('../config');
 let getUrl;
 
 switch (config.source) {
+  case config.sourceNames.DCF:
+    getUrl = require('./dcfConnector');
+    break;
   case config.sourceNames.INDEXD:
     getUrl = require('./indexdConnector');
     break;

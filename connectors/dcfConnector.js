@@ -1,8 +1,6 @@
 const nodeFetch = require('node-fetch');
 const mysql = require('mysql2');
 const config = require('../config.js');
-<<<<<<< Updated upstream
-=======
 const logger = require('../logger');
 const archiver = require('archiver');
 const pLimit = require('p-limit');
@@ -11,7 +9,6 @@ const { promisify } = require('util');
 
 const streamPipeline = promisify(pipeline);
 const streamFinished = promisify(finished);
->>>>>>> Stashed changes
 
 
 // Setting up a MySQL connection pool from the provided configurations.
@@ -45,14 +42,11 @@ const parseCookies = (cookieHeader) => {
  * @returns {String|null} The extracted session ID or null if not available.
  */
 const getSessionIDFromCookie = (req) => {
-    console.log("getSessionIDFromCookie");
     const cookies = parseCookies(req.headers.cookie);
      
-    console.log(cookies["connect.sid"]);
     if (!cookies["connect.sid"]) {
         return null;
     }
-    console.log(cookies["connect.sid"].match('.*[.]')[0].slice(4, -1));
     return cookies["connect.sid"].match('.*[.]')[0].slice(4, -1);
 };
 
@@ -98,12 +92,10 @@ const queryDatabase = (connection, query, values = []) => new Promise((resolve, 
  * @returns {String} A promise resolving with the DCF token or -1 in case of failure.
  */
 const getDCFTokenFromDatabase = async (req, pool) => {
-    console.log("getDCFTokenFromDatabase");
     try {
         const connection = await getDatabaseConnection(pool);
         try {
             const sessionID = getSessionIDFromCookie(req); // Example sessionID, replace with actual logic
-            console.log("sessionID: ", sessionID)
             if (!sessionID || sessionID==null) throw new Error("No session ID found");
             const rows = await queryDatabase(connection, "SELECT * FROM ctdc.sessions WHERE session_id = ?", [sessionID]);
             if (!rows || !rows[0] || !rows[0].data) throw new Error("Session expires or not found");
@@ -130,7 +122,6 @@ const getDCFTokenFromDatabase = async (req, pool) => {
 const fetchDCFFile = async (file_id, accessToken, signal) => {
     const url = `${config.DCF_File_URL}/${file_id}`;
     console.log(`Fetching DCF file from URL: ${url}`);
-    console.log(`token :  ${accessToken}`)
     try {
         const response = await nodeFetch(url, {
             method: 'GET',
@@ -179,7 +170,6 @@ module.exports = async (file_id, req) => {
 
     const token = await getDCFTokenFromDatabase(req, connectionPool);
 
-    console.log("Access Token: ", token);
     if (token == "NA") {
          return {
             status: 500,
