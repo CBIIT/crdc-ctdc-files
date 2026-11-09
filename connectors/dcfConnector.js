@@ -1,6 +1,17 @@
 const nodeFetch = require('node-fetch');
 const mysql = require('mysql2');
 const config = require('../config.js');
+<<<<<<< Updated upstream
+=======
+const logger = require('../logger');
+const archiver = require('archiver');
+const pLimit = require('p-limit');
+const { pipeline, finished } = require('stream');
+const { promisify } = require('util');
+
+const streamPipeline = promisify(pipeline);
+const streamFinished = promisify(finished);
+>>>>>>> Stashed changes
 
 
 // Setting up a MySQL connection pool from the provided configurations.
@@ -116,13 +127,14 @@ const getDCFTokenFromDatabase = async (req, pool) => {
  * @param {String} accessToken - The access token required for authentication.
  * @returns { Object } 
  */
-const fetchDCFFile = async (file_id, accessToken) => {
+const fetchDCFFile = async (file_id, accessToken, signal) => {
     const url = `${config.DCF_File_URL}/${file_id}`;
     console.log(`Fetching DCF file from URL: ${url}`);
     console.log(`token :  ${accessToken}`)
     try {
         const response = await nodeFetch(url, {
             method: 'GET',
+            signal,
             headers: { 'Authorization': `Bearer ${accessToken}` }
         });
         if (!response.ok) {
@@ -177,3 +189,74 @@ module.exports = async (file_id, req) => {
         return fetchDCFFile(file_id, token);
     }
 };
+
+// Ported from poc/multi-download; file-level failures are logged until manifest support is added.
+const downloadMultipleFiles = async (fileIds, req, res) => {
+    const token = await getDCFTokenFromDatabase(req, connection);
+    if (!token || token === 'NA') {
+        return res.status(401).send('Failed to retrieve valid token');
+    }
+    if (!config.DCF_File_URL) {
+        const error = new Error('DCF_FILE_URL is not configured');
+        error.status = 500;
+        throw error;
+    }
+
+    const limit = pLimit(5);
+    const controller = new AbortController();
+    const archive = archiver('zip', { zlib: { level: 5 } });
+    archive.on('warning', error => archive.destroy(error));
+    res.attachment('ctdc_data_bundle.zip');
+
+    const transfer = streamPipeline(archive, res);
+    const production = (async () => {
+        const tasks = fileIds.map(file_id => limit(async () => {
+            if (controller.signal.aborted) {
+                return;
+            }
+            let body;
+            try {
+                const response = await fetchDCFFile(file_id, token, controller.signal);
+                if (response.status !== 200 || !response.message?.url) {
+                    throw new Error(`DCF file lookup failed (${response.status})`);
+                }
+                const content = await nodeFetch(response.message.url, {
+                    signal: controller.signal,
+                });
+                if (!content.ok || !content.body) {
+                    if (content.body) content.body.destroy();
+                    throw new Error(`File content request failed (${content.status})`);
+                }
+                body = content.body;
+            } catch (error) {
+                if (controller.signal.aborted) {
+                    throw error;
+                }
+                logger.error({
+                    event_type: 'bulk_download_file_skipped',
+                    file_id,
+                    message: error.message,
+                });
+                return;
+            }
+
+            const completed = streamFinished(body);
+            archive.append(body, { name: file_id });
+            // Once emitted, a partial ZIP entry cannot safely be skipped.
+            await completed;
+        }));
+        await Promise.all(tasks);
+        await archive.finalize();
+    })();
+
+    try {
+        await Promise.all([transfer, production]);
+    } catch (error) {
+        controller.abort();
+        archive.destroy(error);
+        await Promise.allSettled([transfer, production]);
+        throw error;
+    }
+};
+
+module.exports.downloadMultipleFiles = downloadMultipleFiles;

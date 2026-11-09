@@ -2,6 +2,40 @@
 
 [![Codacy Badge](https://api.codacy.com/project/badge/Grade/84ffdedd0c534383a52ca5157a0b79dc)](https://app.codacy.com/gh/CBIIT/bento-files?utm_source=github.com&utm_medium=referral&utm_content=CBIIT/bento-files&utm_campaign=Badge_Grade_Settings)
 
+## Bulk downloads
+
+`POST /api/files/download-all` accepts a JSON body containing a nonempty `guids`
+array, for example `{"guids":["dg.4DFC/example-1","dg.4DFC/example-2"]}`.
+Alternatively, send a GraphQL response directly:
+
+```json
+{
+  "data": {
+    "fileOverview": [
+      { "data_file_uuid": "dg.4DFC/example-1" },
+      { "data_file_uuid": "dg.4DFC/example-2" }
+    ]
+  }
+}
+```
+
+All entries in `data.fileOverview` are downloaded using `data_file_uuid`; other
+fields are ignored. Send only the desired files in that list. Empty lists,
+invalid or missing identifiers, responses containing GraphQL errors, and bodies
+containing both `guids` and `data` return HTTP 400 before any download starts.
+This endpoint consumes a GraphQL response; it does not execute a GraphQL query.
+
+With the DCF connector, it streams `ctdc_data_bundle.zip`, using GUIDs as entry
+paths and processing up to five files concurrently. Existing single-file routes
+are unchanged. Other connectors return HTTP 501 for bulk requests.
+
+The endpoint requires a valid DCF token in the session database and
+`DCF_FILE_URL` configuration. DCF authorizes each requested file. Files whose
+lookup or content request fails before ZIP insertion are omitted and logged;
+failures during an entry's stream terminate the download rather than returning
+a misleading complete archive. A manifest and skipped-file report are not yet
+implemented.
+
 ## Environmental Variables
 Following environmental variables are needed
 

@@ -41,6 +41,50 @@ router.get('/config', function(req, res, next) {
   res.send(`done`);
 });
 
+router.post('/download-all', async function(req, res, next) {
+  const body = req.body || {};
+  const hasGuids = Object.prototype.hasOwnProperty.call(body, 'guids');
+  const hasData = Object.prototype.hasOwnProperty.call(body, 'data');
+  if ((hasGuids && hasData) ||
+      (body.errors !== undefined && (!Array.isArray(body.errors) || body.errors.length > 0))) {
+    logger.warn({ event_type: 'bulk_download_invalid_request', path: req.originalUrl });
+    return res.status(400).json({
+      message: 'Provide either a GUID list or a GraphQL response without errors, not both.',
+    });
+  }
+  const guids = hasGuids
+    ? body.guids
+    : (Array.isArray(body.data?.fileOverview)
+      ? body.data.fileOverview.map(file => file?.data_file_uuid)
+      : undefined);
+  if (!Array.isArray(guids) || guids.length === 0 ||
+      !guids.every(guid => typeof guid === 'string' && guid.trim() !== '' &&
+        !guid.includes('\\') && !guid.includes('\0') &&
+        !guid.split('/').some(part => part === '.' || part === '..' || part === ''))) {
+    logger.warn({ event_type: 'bulk_download_invalid_request', path: req.originalUrl });
+    return res.status(400).json({
+      message: 'Provide a nonempty guids array or data.fileOverview array with a valid data_file_uuid for every file.',
+    });
+  }
+
+  if (typeof getURL.downloadMultipleFiles !== 'function') {
+    logger.warn({ event_type: 'bulk_download_unsupported', source: config.source });
+    return res.status(501).json({ message: 'Bulk download is not supported by this source.' });
+  }
+
+  logger.info({ event_type: 'bulk_download_start', file_count: guids.length });
+  try {
+    await getURL.downloadMultipleFiles(guids, req, res);
+  } catch (error) {
+    logger.error({ event_type: 'bulk_download_error', message: error.message });
+    if (res.headersSent) {
+      res.destroy(error);
+      return;
+    }
+    next(error);
+  }
+});
+
 /* Endpoint to accept GUID with the following format: /dg.4DFC/{rest_of_id} */
 router.get('/:prefix/:fileId', async function(req, res, next) {
   await getFile(req.params.prefix+"/"+req.params.fileId, req, res, next);
