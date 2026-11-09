@@ -2,11 +2,18 @@ const express = require('express');
 const router = express.Router();
 const config = require('../config');
 const getURL = require('../connectors');
+<<<<<<< Updated upstream
 const {storeDownloadEvent} = require("../neo4j/neo4j-operations");
 console.log(config);
+=======
+
+
+//const {storeDownloadEvent} = require("../neo4j/neo4j-operations");
+>>>>>>> Stashed changes
 
 /* GET ping-ping for health checking. */
 router.get('/ping', function(req, res, next) {
+  console.log(config);
   res.send(`pong`);
 });
 
@@ -18,6 +25,7 @@ router.get('/version', function(req, res, next) {
   });
 });
 
+<<<<<<< Updated upstream
 
 /* GET file's location based on fileId. */
 router.get('/:fileId', async function(req, res, next) {
@@ -27,6 +35,34 @@ router.get('/:fileId', async function(req, res, next) {
     let response = await getURL(fileId, cookie);
     await storeDownloadEvent(req.session?.userInfo, fileId);
     res.send(response);
+=======
+router.get('/config', function(req, res, next) {
+  console.log(config);
+  res.send(`done`);
+});
+
+/* Endpoint to accept GUID with the following format: /dg.4DFC/{rest_of_id} */
+router.get('/:prefix/:fileId', async function(req, res, next) {
+  await getFile(req.params.prefix+"/"+req.params.fileId, req, res, next);
+});
+
+/* GET file's location based on fileId. */
+router.get('/:fileId', async function(req, res, next) {
+  await getFile(req.params.fileId, req, res, next);
+});
+
+
+
+
+async function getFile(fileId, req, res, next) {
+  console.log(fileId)
+  try {
+    const cookie = req.headers.cookie;
+    console.log("Get Cookie ");
+    let response = await getURL(fileId, req, res);
+    //await storeDownloadEvent(req.session?.userInfo, fileId);
+     res.status(response.status).send(response.message);
+>>>>>>> Stashed changes
   } catch (e) {
     console.error(e);
     let status = 400;
@@ -39,6 +75,14 @@ router.get('/:fileId', async function(req, res, next) {
     }
     res.status(status).send(message);
   }
+<<<<<<< Updated upstream
 });
+=======
+};
+
+
+
+
+>>>>>>> Stashed changes
 
 module.exports = router;
