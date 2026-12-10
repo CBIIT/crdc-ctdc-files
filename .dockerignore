@@ -8,3 +8,4 @@ logs
 test
 *.log
 npm-debug.log*
+.twistlock-runs/
