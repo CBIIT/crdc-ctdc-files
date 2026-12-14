@@ -112,6 +112,13 @@ function getTxnFromAccessToken(accessToken) {
 
 
 function getRasUserOrg(userInfo) {
+    // Use the full researcher_role value, trimming only surrounding whitespace.
+    const researcherRole = userInfo.researcher_role;
+    if (typeof researcherRole === 'string' && researcherRole.trim()) {
+        return researcherRole.trim();
+    }
+
+    // Fall back to affiliation names when researcher_role is missing, blank, or not a string.
     const orgRoles = userInfo.linked_era_role_affiliation?.org_roles;
     if (!Array.isArray(orgRoles)) return RAS_FIELD_MISSING;
 
